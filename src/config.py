@@ -8,7 +8,7 @@ from dataclasses import dataclass, field, asdict
 # Team info (used on the poster and in the report)
 # --------------------------------------------------------------------------------------
 TEAM = ["Joud Usama"]                            # individual submission (max 2 allowed)
-STUDENT_IDS = ["[Your Student ID]"]
+STUDENT_IDS = ["231027601"]
 COURSE = "Deep Learning (CAI3103)"
 DEPARTMENT = "Computer Science / Artificial Intelligence"
 LECTURER = "Prof. Nashwa El-Bendary"
