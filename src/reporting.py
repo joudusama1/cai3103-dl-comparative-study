@@ -141,13 +141,13 @@ def analyse(R):
     video = f"""# 1-minute video script (~150 words)
 
 **[0:00-0:15] Introduction**
-"Hi, I'm <NAME>. For our Deep Learning project we used the {ds} - {R['n_total']:,} images in {len(classes)} classes:
-{', '.join(classes)}. Our backbone is {bb}, pre-trained on ImageNet."
+"Hi, I'm <NAME>. For my Deep Learning project we used the {ds} - {R['n_total']:,} images in {len(classes)} classes:
+{', '.join(classes)}. My backbone is {bb}, pre-trained on ImageNet."
 
 **[0:15-0:40] Comparative analysis**
-"We compared two approaches with the same {bb}. In Approach-1 we froze the network, extracted
+"I compared two approaches with the same {bb}. In Approach-1 I froze the network, extracted
 {R['backbone']['feat_dim']}-dimensional features and trained a linear SVM: {t1['accuracy']*100:.1f}% accuracy and
-{t1['f1_macro']*100:.1f}% F1, trained in {a1['train_seconds']:.0f} seconds. In Approach-2 we fine-tuned the whole network
+{t1['f1_macro']*100:.1f}% F1, trained in {a1['train_seconds']:.0f} seconds. In Approach-2 I fine-tuned the whole network
 end-to-end: {t2['accuracy']*100:.1f}% accuracy and {t2['f1_macro']*100:.1f}% F1, but training took {a2['train_seconds']:.0f} seconds -
 about {ratio:.0f} times longer."
 

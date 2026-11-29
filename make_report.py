@@ -124,7 +124,7 @@ def build(results_dir, out_dir):
             r.font.color.rgb = BLUE
     doc.add_paragraph()
     table(doc, ["Item", "Details"], [
-        ["Team members", "\n".join(f"{n}  ({i})" for n, i in zip(TEAM, STUDENT_IDS))],
+        ["Student" if len(TEAM) == 1 else "Team members", "\n".join(f"{n}  ({i})" for n, i in zip(TEAM, STUDENT_IDS))],
         ["Lecturer", LECTURER], ["Department", DEPARTMENT],
         ["Submission", "Moodle LMS - 9 December 2026"],
         ["Code repository", GITHUB_URL],

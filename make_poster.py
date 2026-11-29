@@ -94,7 +94,7 @@ def build(results_dir, out_dir):
     fig.text(0.14, 0.862, "Department: Artificial Intelligence", fontsize=12, weight="bold", va="top")
     fig.add_artist(plt.Line2D([0.46, 0.46], [0.845, 0.89], transform=fig.transFigure, color=BLUE, lw=1.5))
     fig.text(0.475, 0.885, f"Lecturer: {LECTURER}", fontsize=12, weight="bold", va="top")
-    fig.text(0.475, 0.862, "Team Members: " + ", ".join(TEAM), fontsize=12, weight="bold", va="top")
+    fig.text(0.475, 0.862, ("Student: " if len(TEAM) == 1 else "Team Members: ") + ", ".join(TEAM), fontsize=12, weight="bold", va="top")
 
     L, Rx, W = 0.015, 0.508, 0.477
     # ------------------------------------------------------------------ REQ 1
