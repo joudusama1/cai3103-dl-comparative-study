@@ -141,7 +141,7 @@ def analyse(R):
     video = f"""# 1-minute video script (~150 words)
 
 **[0:00-0:15] Introduction**
-"Hi, I'm <NAME>. For my Deep Learning project we used the {ds} - {R['n_total']:,} images in {len(classes)} classes:
+"Hi, I'm Salma Madian. For my Deep Learning project I used the {ds} - {R['n_total']:,} images in {len(classes)} classes:
 {', '.join(classes)}. My backbone is {bb}, pre-trained on ImageNet."
 
 **[0:15-0:40] Comparative analysis**
