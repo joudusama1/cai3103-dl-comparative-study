@@ -1,4 +1,5 @@
 """Runs one complete experiment (one dataset x one backbone): Req 1 -> Req 2 -> Req 3 -> Req 4 artefacts."""
+import csv
 import json
 import os
 import platform
@@ -45,6 +46,11 @@ def run_experiment(cfg: RunConfig, log=print):
         _IMAGE_CACHE[key] = (paths, y, classes, specs, imgs)
     paths, y, classes, specs, imgs = _IMAGE_CACHE[key]
     tr, va, te = stratified_split(y, cfg.split, cfg.seed)
+    root_dir = os.path.commonpath(paths)
+    with open(os.path.join(out, "split_manifest.csv"), "w", newline="") as fh:   # exact split, for later comparisons
+        w = csv.writer(fh); w.writerow(["split", "label", "path"])
+        for name, idx in (("train", tr), ("val", va), ("test", te)):
+            w.writerows([name, classes[y[i]], os.path.relpath(paths[i], root_dir)] for i in idx)
     ev_tf, tr_tf = eval_transform(), train_transform(ds_info["augment"], cfg.img_size)
     ds = lambda idx, tf: CachedImageDataset(imgs[idx], y[idx], tf)
     train_aug, train_clean, val_ds, test_ds = ds(tr, tr_tf), ds(tr, ev_tf), ds(va, ev_tf), ds(te, ev_tf)

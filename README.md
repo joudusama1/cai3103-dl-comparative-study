@@ -38,9 +38,19 @@ python run_experiments.py --smoke   # 1-minute CPU self-test on synthetic images
 | `src/plots.py` | Bar charts, learning curves, confusion matrices, timing, architecture diagram | Req 1, 2, 4 |
 | `src/pipeline.py` | Runs one full experiment and saves `results/<dataset>__<cnn>/results.json` and figures | - |
 | `src/reporting.py` | Turns the measured results into the Req-4 discussion | Req 4 |
+| `src/audit_duplicates.py` | Content-hash duplicate audit and cross-split check (`python -m src.audit_duplicates`) | Req 4 (validity) |
 | `make_report.py` / `make_poster.py` | Build the report (docx/pdf) and the A3 poster from the results | Submission |
 
-All numbers in the report and poster are read from `results/*/results.json`. Nothing is typed by hand.
+All numbers in the report and poster are read from `results/*/results.json` (committed, with every figure). The only exception is the duplicate-audit count in `make_report.py` (`DUPLICATE_AUDIT`), which comes from `src/audit_duplicates.py`.
+
+## Results (Brain Tumor MRI, ResNet50, held-out test set of 1,080 images)
+| | Accuracy | Macro-F1 | Training time |
+|---|---|---|---|
+| A1: frozen ResNet50 + linear SVM | 92.22% | 92.17% | 493.5 s with C grid / 19.1 s with C fixed |
+| A1: frozen ResNet50 + logistic regression | 92.13% | 92.14% | 35.1 s |
+| A2: end-to-end fine-tuned ResNet50 | **98.52%** | **98.51%** | 292.3 s |
+
+Bonus: MobileNetV2 on the same data (A1 91.57% / A2 96.94%), ResNet50 on Chest X-Ray Pneumonia (A1 93.97% / A2 96.47%). Report: `CAI3103_Report.pdf`; poster: `CAI3103_A3.pdf`.
 
 ## Reproducibility
-Seed 42 for splitting, NumPy and PyTorch. The original Kaggle folders are pooled, de-duplicated and re-split 70/15/15 with stratification. Test-set images are never used for any training or model-selection decision.
+Seed 42 for splitting, NumPy and PyTorch. The original Kaggle folders are pooled, repeated file names are dropped, and the images are re-split 70/15/15 with stratification. Test-set images are never used for any training or model-selection decision. Each run saves `split_manifest.csv` with the exact file in each split, because file-system listing order can change the split on another machine. The split is image-level, and the Brain MRI download contains byte-identical copies (see report Section 4.3).

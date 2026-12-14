@@ -4,9 +4,6 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import matplotlib.ticker
 import numpy as np
-import torch
-
-from .data_preprocessing import denormalize
 
 # Fixed categorical order (validated default palette) - colour follows the entity, never rank.
 C = dict(svm="#257de0", a2="#f47230", logreg="#00b894", train="#257de0", val="#f47230", test="#00b894",
@@ -52,6 +49,8 @@ def plot_split_pie(splits, ratios, path):
 
 
 def plot_augmentation_examples(images_u8, idxs, class_names, labels, aug_tf, path, n_aug=4, seed=0):
+    import torch                                   # lazy: report/poster generation needs no PyTorch
+    from .data_preprocessing import denormalize
     torch.manual_seed(seed)
     fig, axes = plt.subplots(len(idxs), n_aug + 1, figsize=(1.9 * (n_aug + 1), 1.95 * len(idxs)))
     for r, i in enumerate(idxs):

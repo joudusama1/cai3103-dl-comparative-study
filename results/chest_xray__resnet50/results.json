@@ -1,0 +1,550 @@
+{
+  "config": {
+    "dataset": "chest_xray",
+    "backbone": "resnet50",
+    "img_size": 224,
+    "split": [
+      0.7,
+      0.15,
+      0.15
+    ],
+    "ml_classifiers": [
+      "svm",
+      "logreg"
+    ],
+    "ml_C_grid": [
+      0.001,
+      0.01,
+      0.1,
+      1.0
+    ],
+    "epochs": 10,
+    "batch_size": 32,
+    "lr": 0.0001,
+    "weight_decay": 0.0001,
+    "dropout": 0.3,
+    "patience": 4,
+    "optimizer": "AdamW",
+    "scheduler": "CosineAnnealingLR",
+    "pretrained": true,
+    "num_workers": 2,
+    "max_per_class": 0,
+    "data_path": "",
+    "out_dir": "results",
+    "seed": 42
+  },
+  "dataset": {
+    "key": "chest_xray",
+    "name": "Chest X-Ray Images (Pneumonia)",
+    "kaggle": "paultimothymooney/chest-xray-pneumonia",
+    "source": "Kaggle - P. Mooney; original data: Kermany et al. (2018), Cell / Mendeley Data",
+    "url": "https://www.kaggle.com/datasets/paultimothymooney/chest-xray-pneumonia",
+    "domain": "Medical Diagnosis - pneumonia detection from paediatric chest X-rays",
+    "augment": {
+      "hflip": false,
+      "rotation": 7,
+      "crop_scale": [
+        0.85,
+        1.0
+      ],
+      "brightness": 0.15,
+      "contrast": 0.15
+    },
+    "augment_why": [
+      [
+        "NO horizontal flip",
+        "Chest anatomy is asymmetric (heart on the left); flipping would create anatomically impossible images (dextrocardia), so it is deliberately excluded."
+      ],
+      [
+        "Random rotation (+/-7 deg)",
+        "Simulates patient positioning differences on the detector."
+      ],
+      [
+        "Random resized crop (85-100% area)",
+        "Handles differences in collimation / field of view."
+      ],
+      [
+        "Brightness / contrast jitter (+/-15%)",
+        "Simulates exposure differences between X-ray machines."
+      ]
+    ]
+  },
+  "backbone": {
+    "key": "resnet50",
+    "pretty": "ResNet50",
+    "params_m": 25.6,
+    "feat_dim": 2048,
+    "year": 2016,
+    "cite": "K. He, X. Zhang, S. Ren and J. Sun, \"Deep Residual Learning for Image Recognition,\" in Proc. IEEE CVPR, 2016, pp. 770-778.",
+    "short_cite": "He et al., CVPR 2016",
+    "feature_extractor": {
+      "params": 23508032,
+      "trainable_params": 0,
+      "size_mb": 89.98
+    }
+  },
+  "classes": [
+    "normal",
+    "pneumonia"
+  ],
+  "n_total": 5856,
+  "class_counts": {
+    "normal": 1583,
+    "pneumonia": 4273
+  },
+  "split_sizes": {
+    "train": 4099,
+    "val": 878,
+    "test": 879
+  },
+  "specs": {
+    "sampled": 400,
+    "width_min": 384,
+    "width_median": 1311,
+    "width_max": 2566,
+    "height_min": 127,
+    "height_median": 946,
+    "height_max": 2321,
+    "file_modes": {
+      "L": 380,
+      "RGB": 20
+    },
+    "grayscale_fraction": 1.0,
+    "cache_seconds": 81.83623744200008
+  },
+  "approach1": {
+    "svm": {
+      "test": {
+        "accuracy": 0.9397042093287827,
+        "precision_macro": 0.9129166920592358,
+        "recall_macro": 0.9441294458501029,
+        "f1_macro": 0.9265487018669089,
+        "precision_weighted": 0.9445746670141548,
+        "recall_weighted": 0.9397042093287827,
+        "f1_weighted": 0.9408005016172722,
+        "per_class": {
+          "normal": {
+            "precision": 0.8438661710037175,
+            "recall": 0.9537815126050421,
+            "f1-score": 0.8954635108481263,
+            "support": 238.0
+          },
+          "pneumonia": {
+            "precision": 0.9819672131147541,
+            "recall": 0.9344773790951638,
+            "f1-score": 0.9576338928856915,
+            "support": 641.0
+          },
+          "accuracy": 0.9397042093287827,
+          "macro avg": {
+            "precision": 0.9129166920592358,
+            "recall": 0.9441294458501029,
+            "f1-score": 0.9265487018669089,
+            "support": 879.0
+          },
+          "weighted avg": {
+            "precision": 0.9445746670141548,
+            "recall": 0.9397042093287827,
+            "f1-score": 0.9408005016172722,
+            "support": 879.0
+          }
+        },
+        "confusion_matrix": [
+          [
+            227,
+            11
+          ],
+          [
+            42,
+            599
+          ]
+        ],
+        "n": 879
+      },
+      "val": {
+        "accuracy": 0.9362186788154897,
+        "precision_macro": 0.9088373575583713,
+        "recall_macro": 0.9390324980087812,
+        "f1_macro": 0.9220802271920483,
+        "precision_weighted": 0.9409944906626616,
+        "recall_weighted": 0.9362186788154897,
+        "f1_weighted": 0.9373527792130919,
+        "per_class": {
+          "normal": {
+            "precision": 0.8389513108614233,
+            "recall": 0.9451476793248945,
+            "f1-score": 0.8888888888888888,
+            "support": 237.0
+          },
+          "pneumonia": {
+            "precision": 0.9787234042553191,
+            "recall": 0.9329173166926678,
+            "f1-score": 0.9552715654952076,
+            "support": 641.0
+          },
+          "accuracy": 0.9362186788154897,
+          "macro avg": {
+            "precision": 0.9088373575583713,
+            "recall": 0.9390324980087812,
+            "f1-score": 0.9220802271920483,
+            "support": 878.0
+          },
+          "weighted avg": {
+            "precision": 0.9409944906626616,
+            "recall": 0.9362186788154897,
+            "f1-score": 0.9373527792130919,
+            "support": 878.0
+          }
+        },
+        "confusion_matrix": [
+          [
+            224,
+            13
+          ],
+          [
+            43,
+            598
+          ]
+        ],
+        "n": 878
+      },
+      "best_C": 0.001,
+      "val_f1_macro": 0.9220802271920483,
+      "fit_seconds_best": 1.6548306549998415,
+      "fit_seconds_grid": 21.493756247000192,
+      "grid": [
+        {
+          "C": 0.001,
+          "val_f1_macro": 0.9220802271920483,
+          "fit_seconds": 1.6548306549998415
+        },
+        {
+          "C": 0.01,
+          "val_f1_macro": 0.9064405054432967,
+          "fit_seconds": 3.206799657000147
+        },
+        {
+          "C": 0.1,
+          "val_f1_macro": 0.9085702384671457,
+          "fit_seconds": 14.451259025000127
+        },
+        {
+          "C": 1.0,
+          "val_f1_macro": 0.9163894551482255,
+          "fit_seconds": 2.180866910000077
+        }
+      ],
+      "ml_params": 2049,
+      "train_seconds": 28.989183140000478,
+      "train_seconds_best_only": 7.664197783999953,
+      "infer_ms_per_image": 1.7301020000001004
+    },
+    "logreg": {
+      "test": {
+        "accuracy": 0.9453924914675768,
+        "precision_macro": 0.9264767905526302,
+        "recall_macro": 0.9374631287772519,
+        "f1_macro": 0.9317493594223154,
+        "precision_weighted": 0.9463802565284094,
+        "recall_weighted": 0.9453924914675768,
+        "f1_weighted": 0.9457396449547337,
+        "per_class": {
+          "normal": {
+            "precision": 0.8830645161290323,
+            "recall": 0.9201680672268907,
+            "f1-score": 0.9012345679012346,
+            "support": 238.0
+          },
+          "pneumonia": {
+            "precision": 0.9698890649762282,
+            "recall": 0.9547581903276131,
+            "f1-score": 0.9622641509433962,
+            "support": 641.0
+          },
+          "accuracy": 0.9453924914675768,
+          "macro avg": {
+            "precision": 0.9264767905526302,
+            "recall": 0.9374631287772519,
+            "f1-score": 0.9317493594223154,
+            "support": 879.0
+          },
+          "weighted avg": {
+            "precision": 0.9463802565284094,
+            "recall": 0.9453924914675768,
+            "f1-score": 0.9457396449547337,
+            "support": 879.0
+          }
+        },
+        "confusion_matrix": [
+          [
+            219,
+            19
+          ],
+          [
+            29,
+            612
+          ]
+        ],
+        "n": 879
+      },
+      "val": {
+        "accuracy": 0.9624145785876993,
+        "precision_macro": 0.9528618195258461,
+        "recall_macro": 0.9516545218770776,
+        "f1_macro": 0.9522557958273667,
+        "precision_weighted": 0.9623675206612864,
+        "recall_weighted": 0.9624145785876993,
+        "f1_weighted": 0.9623894951734763,
+        "per_class": {
+          "normal": {
+            "precision": 0.9322033898305084,
+            "recall": 0.9282700421940928,
+            "f1-score": 0.9302325581395349,
+            "support": 237.0
+          },
+          "pneumonia": {
+            "precision": 0.9735202492211839,
+            "recall": 0.9750390015600624,
+            "f1-score": 0.9742790335151987,
+            "support": 641.0
+          },
+          "accuracy": 0.9624145785876993,
+          "macro avg": {
+            "precision": 0.9528618195258461,
+            "recall": 0.9516545218770776,
+            "f1-score": 0.9522557958273667,
+            "support": 878.0
+          },
+          "weighted avg": {
+            "precision": 0.9623675206612864,
+            "recall": 0.9624145785876993,
+            "f1-score": 0.9623894951734763,
+            "support": 878.0
+          }
+        },
+        "confusion_matrix": [
+          [
+            220,
+            17
+          ],
+          [
+            16,
+            625
+          ]
+        ],
+        "n": 878
+      },
+      "best_C": 0.1,
+      "val_f1_macro": 0.9522557958273667,
+      "fit_seconds_best": 1.2903981709998789,
+      "fit_seconds_grid": 3.9590092669998285,
+      "grid": [
+        {
+          "C": 0.001,
+          "val_f1_macro": 0.9267662023521561,
+          "fit_seconds": 0.5681875440000113
+        },
+        {
+          "C": 0.01,
+          "val_f1_macro": 0.9441653418124006,
+          "fit_seconds": 1.0990576619999501
+        },
+        {
+          "C": 0.1,
+          "val_f1_macro": 0.9522557958273667,
+          "fit_seconds": 1.2903981709998789
+        },
+        {
+          "C": 1.0,
+          "val_f1_macro": 0.9369252873563219,
+          "fit_seconds": 1.0013658899999882
+        }
+      ],
+      "ml_params": 2049,
+      "train_seconds": 11.454436160000114,
+      "train_seconds_best_only": 7.29976529999999,
+      "infer_ms_per_image": 1.7278996609786916
+    }
+  },
+  "approach2": {
+    "test": {
+      "accuracy": 0.9647326507394767,
+      "precision_macro": 0.9490096937092394,
+      "recall_macro": 0.9639317505473328,
+      "f1_macro": 0.9560883164851315,
+      "precision_weighted": 0.9658169926036309,
+      "recall_weighted": 0.9647326507394767,
+      "f1_weighted": 0.9650207952146215,
+      "per_class": {
+        "normal": {
+          "precision": 0.9123505976095617,
+          "recall": 0.9621848739495799,
+          "f1-score": 0.9366053169734151,
+          "support": 238.0
+        },
+        "pneumonia": {
+          "precision": 0.9856687898089171,
+          "recall": 0.9656786271450858,
+          "f1-score": 0.9755713159968479,
+          "support": 641.0
+        },
+        "accuracy": 0.9647326507394767,
+        "macro avg": {
+          "precision": 0.9490096937092394,
+          "recall": 0.9639317505473328,
+          "f1-score": 0.9560883164851315,
+          "support": 879.0
+        },
+        "weighted avg": {
+          "precision": 0.9658169926036309,
+          "recall": 0.9647326507394767,
+          "f1-score": 0.9650207952146215,
+          "support": 879.0
+        }
+      },
+      "confusion_matrix": [
+        [
+          229,
+          9
+        ],
+        [
+          22,
+          619
+        ]
+      ],
+      "n": 879
+    },
+    "val": {
+      "accuracy": 0.9681093394077449,
+      "precision_macro": 0.9517217391304347,
+      "recall_macro": 0.9701810857244416,
+      "f1_macro": 0.9603701196118257,
+      "precision_weighted": 0.969519025453105,
+      "recall_weighted": 0.9681093394077449,
+      "f1_weighted": 0.9684284824921128,
+      "per_class": {
+        "normal": {
+          "precision": 0.9130434782608695,
+          "recall": 0.9746835443037974,
+          "f1-score": 0.9428571428571428,
+          "support": 237.0
+        },
+        "pneumonia": {
+          "precision": 0.9904,
+          "recall": 0.9656786271450858,
+          "f1-score": 0.9778830963665087,
+          "support": 641.0
+        },
+        "accuracy": 0.9681093394077449,
+        "macro avg": {
+          "precision": 0.9517217391304347,
+          "recall": 0.9701810857244416,
+          "f1-score": 0.9603701196118257,
+          "support": 878.0
+        },
+        "weighted avg": {
+          "precision": 0.969519025453105,
+          "recall": 0.9681093394077449,
+          "f1-score": 0.9684284824921128,
+          "support": 878.0
+        }
+      },
+      "confusion_matrix": [
+        [
+          231,
+          6
+        ],
+        [
+          22,
+          619
+        ]
+      ],
+      "n": 878
+    },
+    "history": {
+      "epoch": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "train_loss": [
+        0.22610478842398152,
+        0.11384774339967407,
+        0.08903735022977344,
+        0.06493342028988991,
+        0.054319905209013086,
+        0.04128886310172675,
+        0.03493932105948261,
+        0.02412079877922224
+      ],
+      "train_acc": [
+        0.92138671875,
+        0.95458984375,
+        0.968994140625,
+        0.9736328125,
+        0.982421875,
+        0.98486328125,
+        0.988037109375,
+        0.99072265625
+      ],
+      "val_loss": [
+        0.2178968592527787,
+        0.12031534787666281,
+        0.23156562467277525,
+        0.0997033828279695,
+        0.14207670338672496,
+        0.14149939374900625,
+        0.11197636351159058,
+        0.10724342555011324
+      ],
+      "val_acc": [
+        0.9054669703872438,
+        0.9521640091116174,
+        0.9168564920273349,
+        0.9681093394077449,
+        0.94874715261959,
+        0.9521640091116174,
+        0.9612756264236902,
+        0.969248291571754
+      ],
+      "lr": [
+        9.755282581475769e-05,
+        9.045084971874737e-05,
+        7.938926261462366e-05,
+        6.545084971874737e-05,
+        4.9999999999999996e-05,
+        3.454915028125263e-05,
+        2.0610737385376345e-05,
+        9.549150281252631e-06
+      ],
+      "epoch_seconds": [
+        24.068465091999997,
+        22.913938870000038,
+        23.579301864999934,
+        23.873117559000093,
+        23.40916940299985,
+        22.388315956000042,
+        23.70688426300012,
+        24.42647276400021
+      ]
+    },
+    "train_seconds": 188.44362551099994,
+    "best_epoch": 4,
+    "epochs_run": 8,
+    "params": 23512130,
+    "trainable_params": 23512130,
+    "size_mb": 89.99,
+    "infer_ms_per_image": 1.91424531171797
+  },
+  "env": {
+    "device": "cuda",
+    "gpu": "Tesla T4",
+    "torch": "2.14.1+cu130",
+    "python": "3.13.16"
+  }
+}

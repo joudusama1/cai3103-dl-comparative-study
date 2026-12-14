@@ -10,10 +10,11 @@ from dataclasses import dataclass, field, asdict
 TEAM = ["Joud Usama"]                            # individual submission (max 2 allowed)
 STUDENT_IDS = ["231027601"]
 COURSE = "Deep Learning (CAI3103)"
-DEPARTMENT = "Computer Science / Artificial Intelligence"
+DEPARTMENT = "Computer Science"                 # as printed on the project brief
 LECTURER = "Prof. Nashwa El-Bendary"
 COLLEGE = "College of Computing and Information Technology - Smart Village Campus"
 GITHUB_URL = "https://github.com/joudusama1/cai3103-dl-comparative-study"
+VIDEO_URL = "https://youtu.be/EQhLogdRwYE"
 
 SEED = 42
 IMAGENET_MEAN = (0.485, 0.456, 0.406)
@@ -123,3 +124,4 @@ class RunConfig:
 
     def to_dict(self):
         return asdict(self)
+

@@ -73,11 +73,11 @@ def analyse(R):
         short = "both approaches are on par"
 
     comparison = (
-        f"On the untouched test set ({t1['n']} images), Approach-1 (frozen {bb} + linear SVM) achieved "
+        f"On the held-out test set ({t1['n']:,} images), Approach-1 (frozen {bb} + linear SVM) achieved "
         f"{pct(t1['accuracy'])} accuracy, {pct(t1['precision_macro'])} precision, {pct(t1['recall_macro'])} recall and "
         f"{pct(t1['f1_macro'])} F1 (macro), while Approach-2 (end-to-end fine-tuned {bb}) achieved "
         f"{pct(t2['accuracy'])}, {pct(t2['precision_macro'])}, {pct(t2['recall_macro'])} and {pct(t2['f1_macro'])}. "
-        f"Overall, {verdict}.{lr_txt} The most frequent error of Approach-1 was predicting '{c1[1]}' for true "
+        f"{lr_txt.strip()} The most frequent error of Approach-1 was predicting '{c1[1]}' for true "
         f"'{c1[0]}' ({c1[2]} images); for Approach-2 it was '{c2[1]}' for '{c2[0]}' ({c2[2]} images).")
 
     q1 = (f"{verdict[0].upper() + verdict[1:]}. Approach-1 reached {pct(t1['accuracy'])} accuracy and "
@@ -89,78 +89,54 @@ def analyse(R):
              "task, showing that generic deep features transfer well. " if gap >= -1 else
              "With limited data, the convex SVM on fixed features generalised better than updating millions of "
              "weights. "))
-    q2 = ("Fixed feature extractor - advantages: very cheap training (features are computed once and only "
-          f"{a1['ml_params']:,} linear-classifier parameters are learned, versus {a2['trainable_params']:,} in "
-          "Approach-2); a convex, deterministic optimisation that cannot get stuck or diverge; almost no "
-          "hyperparameters (only C); low risk of over-fitting on small datasets; and the same features can be reused "
-          "to try many classifiers in seconds. Limitations: the features were learned for ImageNet natural images "
-          "and cannot adapt to the target domain (a domain gap for MRI / X-ray), the classifier is restricted to a "
-          "linear decision boundary in that fixed space, and on-the-fly augmentation is not exploited. "
-          "End-to-end pipeline - advantages: every layer is optimised jointly for the final objective, so features "
-          "become domain-specific and augmentation improves robustness. Limitations: it needs a GPU, many more "
-          "hyperparameters (learning rate, schedule, epochs, dropout), is sensitive to them, and can over-fit - at "
-          f"the best epoch the train-validation accuracy gap was {overfit:.1f} pp"
-          + (", which shows only mild over-fitting thanks to augmentation, weight decay and early stopping."
-             if overfit < 5 else ", a sign of over-fitting that augmentation and early stopping only partly controlled."))
-    q3 = (f"Approach-1 was clearly more efficient to train: {a1['train_seconds']:.1f} s in total (one forward pass "
-          f"for feature extraction plus fitting the SVM for {len(a1['grid'])} C values) against "
-          f"{a2['train_seconds']:.1f} s for {a2['epochs_run']} epochs of fine-tuning - about {ratio:.1f}x faster. "
-          f"Fitting the best SVM alone took only {a1['fit_seconds_best']:.2f} s. At inference time, however, both "
-          f"approaches must run the full {bb} forward pass, so the per-image cost was almost the same "
-          f"({a1['infer_ms_per_image']:.2f} ms vs {a2['infer_ms_per_image']:.2f} ms): the efficiency advantage of "
-          "Approach-1 is in training, not in deployment.")
-    q4 = ("Resource-constrained (mobile / edge): when training or re-training must happen on limited hardware, "
-          "Approach-1 is preferable because it needs no back-propagation through the CNN and adapts to new data in "
-          "seconds. Since inference cost is dominated by the backbone, the backbone itself should be lightweight "
-          "(e.g. MobileNetV2, 3.5 M parameters), ideally quantised. "
-          + ("If the accuracy gain of fine-tuning is important (as here), the best edge strategy is to fine-tune a "
-             "lightweight CNN once offline on a GPU and deploy only the resulting model. " if gap > 1 else "")
-          + "High-performance environment (GPU server / cloud): "
-          + (f"Approach-2 is recommended because it delivered the highest accuracy ({pct(t2['accuracy'])}) and the "
-             "training cost is affordable and paid only once." if gap > 1 else
-             f"either approach works; Approach-1 is the pragmatic choice since it matched the end-to-end model at a "
-             f"{ratio:.0f}x lower training cost, while Approach-2 remains attractive if more data become available."))
-
-    final = (f"Using {bb} on the {ds}, {short}. The frozen-feature pipeline is the fastest and simplest strong "
-             f"baseline ({ratio:.1f}x less training time), while end-to-end fine-tuning "
-             + ("delivers the best accuracy by adapting the features to the medical domain." if gap > 1 else
-                "did not justify its extra cost on this dataset.")
-             + " For safety-critical medical use, recall on the tumour/disease classes and the confusion between "
-             f"'{c2[0]}' and '{c2[1]}' deserve the most attention in future work (more data, higher resolution, "
-             "partial fine-tuning of only the last blocks as a middle ground).")
-
-    abstract = (f"This study compares two ways of using the same ImageNet pre-trained {bb} for image "
-                f"classification on the {ds} ({R['n_total']:,} images, {len(classes)} classes): (1) a fixed feature "
-                f"extractor whose {R['backbone']['feat_dim']}-d features feed a linear SVM, and (2) end-to-end "
-                f"fine-tuning of the whole network. On a stratified held-out test set, Approach-1 achieved "
-                f"{pct(t1['accuracy'])} accuracy ({pct(t1['f1_macro'])} macro-F1) and Approach-2 achieved "
-                f"{pct(t2['accuracy'])} ({pct(t2['f1_macro'])} macro-F1), while Approach-1 trained {ratio:.1f}x "
-                f"faster ({a1['train_seconds']:.0f} s vs {a2['train_seconds']:.0f} s). We discuss the trade-off between "
-                f"accuracy and computational cost and give recommendations for edge and high-performance settings.")
-
-    video = f"""# 1-minute video script (~150 words)
-
-**[0:00-0:15] Introduction**
-"Hi, I'm Joud Usama. For my Deep Learning project I used the {ds} - {R['n_total']:,} images in {len(classes)} classes:
-{', '.join(classes)}. My backbone is {bb}, pre-trained on ImageNet."
-
-**[0:15-0:40] Comparative analysis**
-"I compared two approaches with the same {bb}. In Approach-1 I froze the network, extracted
-{R['backbone']['feat_dim']}-dimensional features and trained a linear SVM: {t1['accuracy']*100:.1f}% accuracy and
-{t1['f1_macro']*100:.1f}% F1, trained in {a1['train_seconds']:.0f} seconds. In Approach-2 I fine-tuned the whole network
-end-to-end: {t2['accuracy']*100:.1f}% accuracy and {t2['f1_macro']*100:.1f}% F1, but training took {a2['train_seconds']:.0f} seconds -
-about {ratio:.0f} times longer."
-
-**[0:40-1:00] Technical insights (personal evaluation - say it in your own words)**
-"In my view, {'fine-tuning is worth it when accuracy matters most, because the features adapt to medical images' if gap > 1 else 'frozen pre-trained features are a surprisingly strong and cheap baseline'}.
-But a fixed extractor trains in seconds and is ideal for constrained hardware - although inference still costs a full
-CNN pass, so on the edge I would pair it with a lightweight model like MobileNetV2. Thank you!"
-"""
+    best_only = a1["train_seconds_best_only"]
+    grid_slow = max(a1["grid"], key=lambda g: g["fit_seconds"])
+    lr_run = R["approach1"].get("logreg")
+    q2 = ("Fixed feature extractor - advantages: the CNN is run once, so features can be cached and reused to try "
+          f"several classifiers; only {a1['ml_params']:,} linear parameters are learned (vs "
+          f"{a2['trainable_params']:,} in Approach-2); the optimisation is convex, needs no GPU memory for "
+          "gradients and has a single hyperparameter (C). Limitations: the ImageNet features cannot adapt to MRI "
+          "textures (transferability falls as the target domain moves away from natural images [9]), the classifier "
+          "is limited to a linear boundary in that fixed space, and on-the-fly augmentation is not used. Its errors "
+          f"concentrate on '{c1[0]}' vs '{c1[1]}' ({c1[2]} test images). End-to-end pipeline - advantages: every "
+          "layer is optimised for the target task and benefits from augmentation, which removed most of those "
+          f"errors ({c2[2]} images for its most confused pair). Limitations: it needs a GPU, gradient and "
+          "optimiser memory and more hyperparameters (learning rate, schedule, epochs, dropout), and it can "
+          f"over-fit; here the train-validation accuracy gap at the restored epoch was only {overfit:.1f} pp.")
+    q3 = (f"Measured as run, the complete SVM pipeline took {a1['train_seconds']:.1f} s (feature extraction plus "
+          f"{len(a1['grid'])} C values) and fine-tuning took {a2['train_seconds']:.1f} s, so fine-tuning finished "
+          f"first. The SVM total is dominated by slow convergence of LinearSVC at large C (C = {grid_slow['C']} alone "
+          f"took {grid_slow['fit_seconds']:.1f} s); with the selected C fixed in advance, Approach-1 trains in "
+          f"{best_only:.1f} s, about {a2['train_seconds']/best_only:.0f}x faster than fine-tuning. "
+          + (f"Logistic regression, including its own C search, took {lr_run['train_seconds']:.1f} s. " if lr_run else "")
+          + "Approach-1 is therefore the more efficient strategy to train when the classifier is chosen sensibly; "
+          f"at inference both run the full {bb} forward pass ({a1['infer_ms_per_image']:.2f} vs "
+          f"{a2['infer_ms_per_image']:.2f} ms per image), so the saving is in training, not deployment.")
+    q4 = ("Resource-constrained (mobile / edge): inference cost is set by the backbone, so the backbone should be "
+          "small. If the model is trained once off-device, fine-tune a lightweight CNN offline and deploy only that "
+          "model. If the device must re-train on new data, use frozen features with a linear classifier, which "
+          "needs no back-propagation through the CNN. High-performance (GPU server / cloud): "
+          + (f"fine-tuned {bb} (Approach-2), which gave the highest accuracy ({pct(t2['accuracy'])}) at a "
+             "one-off training cost of a few minutes." if gap > 1 else
+             "either approach; the frozen-feature pipeline is the pragmatic choice because it matched fine-tuning "
+             "at a lower training cost."))
+    final = (f"{short}. Fine-tuning gave the best accuracy; frozen features gave a strong baseline that is much "
+             "cheaper to train when C is not searched over a slow grid. Image-level splits can include repeated "
+             "scans, so these scores may be optimistic.")
+    abstract = (f"This study compares two uses of the same ImageNet-pre-trained {bb} on the {ds} "
+                f"({R['n_total']:,} images, {len(classes)} classes): (1) a frozen feature extractor whose "
+                f"{R['backbone']['feat_dim']}-d features feed a linear SVM (and logistic regression), and (2) "
+                f"end-to-end fine-tuning. On a stratified held-out test set, fine-tuning reached "
+                f"{pct(t2['accuracy'])} accuracy ({pct(t2['f1_macro'])} macro-F1) against {pct(t1['accuracy'])} "
+                f"({pct(t1['f1_macro'])}) for the SVM. Fine-tuning took {a2['train_seconds']:.1f} s; the SVM "
+                f"pipeline took {a1['train_seconds']:.1f} s with a four-value C search, or {best_only:.1f} s with "
+                "C fixed. Duplicate files in the source data may inflate the image-level scores.")
+    video = f"We compared two strategies on {ds} using {bb}. {q1} {q3} {q4}"
     return dict(abstract=abstract, comparison_paragraph=comparison,
                 qa=[("(i) How did the ML classifier compare to the end-to-end model?", q1),
                     ("(ii) Advantages and limitations of each strategy.", q2),
                     ("(iii) Which approach was more efficient in training time?", q3),
                     ("(iv) Recommendation for resource-constrained vs high-performance environments.", q4)],
-                final_conclusion=final, video_script=video, short=short,
+                final_conclusion=final, video_script=video, short=short, confused_a1=c1, confused_a2=c2,
                 a1_acc=t1["accuracy"], a2_acc=t2["accuracy"], a1_f1=t1["f1_macro"], a2_f1=t2["f1_macro"],
                 gap_pp=gap, ratio=ratio, inf_ratio=inf_ratio, overfit=overfit)

@@ -12,7 +12,7 @@ import matplotlib.image as mpimg
 import matplotlib.pyplot as plt
 from matplotlib.patches import FancyBboxPatch
 
-from src.config import LECTURER, TEAM
+from src.config import DEPARTMENT, LECTURER, TEAM
 from src.reporting import analyse, load_runs
 
 BLUE, ORANGE, PURPLE, GREEN = "#1b4f9c", "#ef7d22", "#6b3fa0", "#2e8b3e"
@@ -76,6 +76,10 @@ def build(results_dir, out_dir):
     ds, bb, cfg, sp = R["dataset"], R["backbone"], R["config"], R["specs"]
     a1, a2 = R["approach1"], R["approach2"]; svm = a1["svm"]; lr = a1.get("logreg")
     P = lambda x: f"{x*100:.2f}%"
+    from make_report import DUPLICATE_AUDIT
+    dup_note = (f"Validity: {DUPLICATE_AUDIT['files'] - DUPLICATE_AUDIT['unique_hashes']} of the "
+                f"{DUPLICATE_AUDIT['files']:,} files are exact duplicates, so image-level scores may be "
+                "slightly optimistic." if DUPLICATE_AUDIT and ds["key"] == "brain_mri" else "")
 
     fig = plt.figure(figsize=(16.54, 11.69))                       # A3 landscape
     fig.patches.append(plt.Rectangle((0.004, 0.004), 0.992, 0.992, transform=fig.transFigure, fill=False,
@@ -91,7 +95,7 @@ def build(results_dir, out_dir):
     fig.text(0.86, 0.945, f"{ds['name']}\n+ {bb['pretty']}", ha="left", va="center", fontsize=10, color=BLUE,
              weight="bold")
     fig.text(0.14, 0.885, "Course: Deep Learning (CAI3103)", fontsize=12, weight="bold", va="top")
-    fig.text(0.14, 0.862, "Department: Artificial Intelligence", fontsize=12, weight="bold", va="top")
+    fig.text(0.14, 0.862, f"Department: {DEPARTMENT}", fontsize=12, weight="bold", va="top")
     fig.add_artist(plt.Line2D([0.46, 0.46], [0.845, 0.89], transform=fig.transFigure, color=BLUE, lw=1.5))
     fig.text(0.475, 0.885, f"Lecturer: {LECTURER}", fontsize=12, weight="bold", va="top")
     fig.text(0.475, 0.862, ("Student: " if len(TEAM) == 1 else "Team Members: ") + ", ".join(TEAM), fontsize=12, weight="bold", va="top")
@@ -113,7 +117,7 @@ def build(results_dir, out_dir):
         ("Technical Specifications", f"native {sp['width_min']}-{sp['width_max']} px (median {sp['width_median']}), "
                                      f"{'grayscale' if sp['grayscale_fraction']>0.9 else 'mixed'} MRI -> 3-ch RGB; "
                                      f"{len(R['classes'])} classes: {', '.join(R['classes'])}"),
-        ("Data Preprocessing", f"de-duplicate, RGB conversion, bilinear resize to {cfg['img_size']}x{cfg['img_size']}, "
+        ("Data Preprocessing", f"pool folders, drop repeated file names, RGB conversion, bilinear resize to {cfg['img_size']}x{cfg['img_size']}, "
                                "scale to [0,1], ImageNet mean/std normalisation"),
         ("Data Augmentation", f"{aug_txt} (training set only) - {why}"),
         ("Data Splitting", f"stratified {int(sr[0]*100)}/{int(sr[1]*100)}/{int(sr[2]*100)} train/val/test = "
@@ -135,7 +139,7 @@ def build(results_dir, out_dir):
                 "are a strong, widely-used transferable descriptor; 5x fewer params than VGG16; same "
                 "backbone in both approaches -> fair comparison"),
     ], width=50, size=9)
-    hp = [["LR / Optimizer", "-", f"{cfg['lr']} / AdamW"], ["Batch / Epochs", f"{cfg['batch_size']*2} / -",
+    hp = [["LR / Optimizer", "-", f"{cfg['lr']} / AdamW"], ["Batch / Epochs", f"{cfg['batch_size']*2} (extract) / -",
           f"{cfg['batch_size']} / {cfg['epochs']} (ES {cfg['patience']})"],
           ["Classifier", f"Linear SVM C={svm['best_C']}", f"Dropout {cfg['dropout']}+FC"],
           ["Weights", "frozen", "all fine-tuned"]]
@@ -165,16 +169,25 @@ def build(results_dir, out_dir):
         fig.text(x, y3 + h3 - 0.058, title, fontsize=9.8, weight="bold", va="top", color=INK)
         mini_table(fig, [x, y3 + 0.245, W / 2 - 0.02, 0.14], hdr, rows, BLUE, 8.6, col_w=[0.34, 0.33, 0.33])
         if i == 0:
-            image(fig, ims[0][0], [x - 0.004, y3 + 0.01, 0.115, 0.215])
-            image(fig, ims[1][0], [x + 0.111, y3 + 0.01, 0.115, 0.215])
+            image(fig, ims[0][0], [x - 0.004, y3 + 0.075, 0.115, 0.165])
+            image(fig, ims[1][0], [x + 0.111, y3 + 0.075, 0.115, 0.165])
+            c1 = A["confused_a1"]
+            fig.text(x, y3 + 0.072, "\n".join(textwrap.wrap(
+                f"Confusion matrices: SVM (left), LR (right). Most errors are '{c1[0]}' predicted as "
+                f"'{c1[1]}' ({c1[2]} test images). C chosen on validation macro-F1 from "
+                f"{list(cfg['ml_C_grid'])}.", 62)), fontsize=8.3, va="top", color=INK, linespacing=1.3)
+            if dup_note:
+                fig.text(x, y3 + 0.027, "\n".join(textwrap.wrap(dup_note, 68)), fontsize=7.6, va="top",
+                         color=INK2, style="italic", linespacing=1.3)
         else:
-            image(fig, ims[0][0], [x - 0.004, y3 + 0.07, 0.105, 0.16])
-            image(fig, ims[1][0], [x + 0.098, y3 + 0.09, 0.128, 0.12])
-            fig.text(x + 0.16, y3 + 0.085, "Learning curves (loss / accuracy)", ha="center", fontsize=7.5,
+            image(fig, ims[0][0], [x - 0.004, y3 + 0.075, 0.105, 0.165])
+            image(fig, ims[1][0], [x + 0.098, y3 + 0.095, 0.128, 0.125])
+            fig.text(x + 0.16, y3 + 0.09, "Learning curves (loss / accuracy)", ha="center", fontsize=7.5,
                      color=INK2, style="italic")
-            fig.text(x, y3 + 0.055, f"Best epoch {a2['best_epoch']} restored (lowest val loss).\n"
-                     f"{a2['trainable_params']/1e6:.1f} M trainable params vs {svm['ml_params']:,} in A1.",
-                     fontsize=8.3, va="top", color=INK)
+            fig.text(x, y3 + 0.072, "\n".join(textwrap.wrap(
+                f"Confusion matrix (test). Best epoch {a2['best_epoch']} of {a2['epochs_run']} restored (lowest "
+                f"validation loss). {a2['trainable_params']/1e6:.1f} M trainable parameters vs "
+                f"{svm['ml_params']:,} in Approach-1.", 62)), fontsize=8.3, va="top", color=INK, linespacing=1.3)
 
     # ------------------------------------------------------------------ REQ 4
     panel(fig, Rx, y3, W, h3, GREEN, "REQUIREMENT 4: COMPARATIVE ANALYSIS & INSIGHTS")
@@ -185,25 +198,37 @@ def build(results_dir, out_dir):
     image(fig, f("fig_time_comparison.png"), [Rx + 0.247, y3 + 0.235, 0.225, 0.15])
     fig.text(Rx + 0.012, y3 + 0.214, "CONCLUSION & INSIGHTS", fontsize=11.5, weight="bold", va="top")
     t1, t2 = svm["test"], a2["test"]
+    lrr = a1.get("logreg")
+    edge = next((r for r in runs[1:] if r["dataset"]["key"] == R["dataset"]["key"]), None)
     pts = [
-        ("1. Accuracy", f"A1 {P(t1['accuracy'])} vs A2 {P(t2['accuracy'])} (F1 {P(t1['f1_macro'])} vs "
-                        f"{P(t2['f1_macro'])}). " + ("Fine-tuning adapts ImageNet filters to MRI."
-                                                     if A["gap_pp"] > 1 else "Frozen features already transfer well.")),
-        ("2. Training time", f"A1 {svm['train_seconds']:.0f} s vs A2 {a2['train_seconds']:.0f} s -> A1 is "
-                             f"{A['ratio']:.1f}x faster; only a linear model is learned."),
-        ("3. Inference", f"~equal ({svm['infer_ms_per_image']:.1f} vs {a2['infer_ms_per_image']:.1f} ms/img): both "
-                         "run the full CNN, so A1 saves training, not deployment cost."),
-        ("4. Recommendation", "Edge: light backbone (MobileNetV2), A1 for on-device training, or fine-tune "
-                              "offline. Server: " + ("A2 for best accuracy." if A["gap_pp"] > 1 else
-                                                     "A1 - same accuracy, far cheaper.")),
+        ("(i) Performance", f"A2 {P(t2['accuracy'])} vs A1 {P(t1['accuracy'])} accuracy (F1 {P(t2['f1_macro'])} vs "
+                            f"{P(t1['f1_macro'])}). " + ("Fine-tuning adapts ImageNet filters to MRI and removes most "
+                            f"{A['confused_a1'][0]}/{A['confused_a1'][1]} errors." if A["gap_pp"] > 1 else
+                            "Frozen features already transfer well.")),
+        ("(ii) Frozen vs end-to-end", f"A1: features cached once, {svm['ml_params']:,} params, convex, no GPU "
+                                      f"training - but ImageNet features stay fixed. A2: features adapt and use "
+                                      f"augmentation - but needs a GPU, {a2['trainable_params']/1e6:.1f} M params "
+                                      "and more tuning."),
+        ("(iii) Training time", f"As run: A2 {a2['train_seconds']:.0f} s vs SVM {svm['train_seconds']:.0f} s "
+                                f"(4-value C grid; slow at large C). With C fixed: SVM "
+                                f"{svm['train_seconds_best_only']:.1f} s"
+                                + (f"; LR {lrr['train_seconds']:.1f} s incl. grid" if lrr else "")
+                                + f". Inference ~equal ({svm['infer_ms_per_image']:.1f} vs "
+                                f"{a2['infer_ms_per_image']:.1f} ms): same CNN."),
+        ("(iv) Recommendation", ("Edge: small backbone - " + (f"fine-tuned {edge['backbone']['pretty']} "
+                                 f"{P(edge['approach2']['test']['accuracy'])}, {edge['approach2']['size_mb']:.0f} MB "
+                                 f"vs {a2['size_mb']:.0f} MB; " if edge else "")
+                                 + "frozen features + LR if it must re-train on-device. Server: "
+                                 + (f"fine-tuned {bb['pretty']} (best accuracy)." if A["gap_pp"] > 1 else
+                                    "either; A1 is cheaper."))),
     ]
-    bw, bh = 0.229, 0.08
+    bw, bh = 0.229, 0.083
     for k, (lab, txt) in enumerate(pts):
-        bx = Rx + 0.008 + (k % 2) * (bw + 0.004); by = y3 + 0.093 - (k // 2) * (bh + 0.005)
+        bx = Rx + 0.008 + (k % 2) * (bw + 0.004); by = y3 + 0.094 - (k // 2) * (bh + 0.004)
         fig.patches.append(FancyBboxPatch((bx, by), bw, bh, boxstyle="round,pad=0,rounding_size=0.01",
                                           transform=fig.transFigure, fc="white", ec=GREEN, lw=1.3, zorder=-1))
         fig.text(bx + 0.006, by + bh - 0.008, lab, fontsize=9.5, weight="bold", color=GREEN, va="top")
-        fig.text(bx + 0.006, by + bh - 0.026, "\n".join(textwrap.wrap(txt, 52)), fontsize=8.4, va="top",
+        fig.text(bx + 0.006, by + bh - 0.025, "\n".join(textwrap.wrap(txt, 57)), fontsize=8.0, va="top",
                  color=INK, linespacing=1.25)
     if len(runs) > 1:
         bonus = "  |  ".join(f"{r['backbone']['pretty']} on {r['dataset']['name'].split('(')[0].strip()}: "
