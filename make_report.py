@@ -28,6 +28,8 @@ BLUE = RGBColor(0x1B, 0x4F, 0x9C)
 
 # Content-hash audit of the Brain MRI download (python -m src.audit_duplicates). Set to None to omit.
 DUPLICATE_AUDIT = dict(files=7200, unique_hashes=7013)
+# Second full run of the main experiment (same code, split and seed; Colab T4, 14 Dec 2026). Set to None to omit.
+REPEAT_RUN = dict(a1_svm_acc=0.9231, a1_lr_acc=0.9231, a2_acc=0.9824, a2_f1=0.9824)
 
 
 # ----------------------------------------------------------------------------- docx helpers
@@ -376,8 +378,17 @@ def build(results_dir, out_dir):
                     f"among the {DUPLICATE_AUDIT['files']:,} images ({dup} redundant copies). Copies can fall in "
                     "different splits and inflate image-level scores for both approaches. A stricter evaluation "
                     "would group identical images (and patients, where identifiers exist) before splitting."))
-    lim.append(("Single run", f"Each result comes from one split and one seed ({cfg['seed']}); differences of a few "
-                "tenths of a percentage point (e.g. SVM vs logistic regression) are within run-to-run noise."))
+    if REPEAT_RUN and ds["key"] == "brain_mri":
+        lim.append(("Repeatability", f"Each table comes from one split and one seed ({cfg['seed']}). A second full run "
+                    f"with the same code and split gave {pct(REPEAT_RUN['a1_svm_acc'])} (SVM), "
+                    f"{pct(REPEAT_RUN['a1_lr_acc'])} (LR) and {pct(REPEAT_RUN['a2_acc'])} (fine-tuning) accuracy, "
+                    f"because GPU training is not bit-for-bit deterministic. Fine-tuning still won, by "
+                    f"{(REPEAT_RUN['a2_acc'] - REPEAT_RUN['a1_svm_acc'])*100:.1f} pp instead of "
+                    f"{(t2['accuracy'] - t1['accuracy'])*100:.1f} pp, but differences of a few tenths of a point (e.g. SVM vs logistic regression) are "
+                    "within run-to-run noise."))
+    else:
+        lim.append(("Single run", f"Each result comes from one split and one seed ({cfg['seed']}); differences of a few "
+                    "tenths of a percentage point (e.g. SVM vs logistic regression) are within run-to-run noise."))
     if a2["best_epoch"] == a2["epochs_run"]:
         lim.append(("Training budget", f"Validation loss was still falling at epoch {a2['epochs_run']}, so more "
                     "epochs could improve Approach-2 slightly; this would not change the ranking."))
